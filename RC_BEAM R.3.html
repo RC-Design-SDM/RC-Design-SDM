@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>โปรแกรมตรวจสอบการออกแบบคาน คสล. (ACI 318)</title>
+    <!-- Google Fonts - Sarabun -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #3b82f6;
+            --secondary: #0f172a;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg-body: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Sarabun', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, var(--primary), #2563eb);
+            color: white;
+            padding: 30px 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 14px;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+        }
+
+        @media (min-width: 992px) {
+            .dashboard {
+                grid-template-columns: 450px 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+            padding: 25px;
+            height: fit-content;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--secondary);
+            margin-bottom: 20px;
+            border-left: 4px solid var(--primary-light);
+            padding-left: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 6px;
+            color: var(--text-main);
+        }
+
+        .input-group {
+            display: flex;
+            position: relative;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 14px;
+            font-size: 15px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            outline: none;
+            transition: all 0.2s;
+            background-color: #fafafa;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+            background-color: #fff;
+        }
+
+        .input-unit {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 13px;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .form-control-has-unit {
+            padding-right: 65px;
+        }
+
+        select.form-control {
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            background-size: 16px;
+            padding-right: 40px;
+        }
+
+        /* Results Layout */
+        .results-container {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .main-results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .main-result-card {
+            color: white;
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-moment { background: linear-gradient(135deg, #0f172a, #1e293b); }
+        .card-shear { background: linear-gradient(135deg, #064e3b, #0f766e); }
+        .card-torsion { background: linear-gradient(135deg, #4c1d95, #6d28d9); }
+
+        .main-result-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 200px;
+            height: 200px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .main-result-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .main-result-value {
+            font-size: 30px;
+            font-weight: 700;
+            line-height: 1;
+            margin-bottom: 5px;
+            color: #fff;
+        }
+
+        .main-result-unit {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 5px;
+        }
+
+        .status-success { background-color: #d1fae5; color: #065f46; }
+        .status-danger { background-color: #fee2e2; color: #991b1b; }
+        .status-warning { background-color: #fef3c7; color: #92400e; }
+
+        .check-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .check-item:last-child {
+            border-bottom: none;
+        }
+
+        /* Print Button Style */
+        .btn-print {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: all 0.2s;
+            width: fit-content;
+            margin-left: auto;
+        }
+
+        .btn-print:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 10px -1px rgba(0, 0, 0, 0.15);
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+        }
+
+        .btn-print:active {
+            transform: translateY(1px);
+        }
+
+        /* Visualization Area */
+        .visual-box {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #ffffff;
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 20px;
+            min-height: 350px;
+        }
+
+        svg {
+            max-width: 100%;
+            height: auto;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: var(--text-muted);
+            font-size: 13px;
+            border-top: 1px solid var(--border);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>โปรแกรมตรวจสอบการออกแบบคาน คสล. (ACI 318)</h1>
+    </header>
+
+    <div class="dashboard">
+        <!-- Panel Left: Inputs -->
+        <div class="card">
+            
+            <!-- Section 1: Concrete & Dimensions -->
+            <div class="card-title">ข้อมูลหน้าตัดและคอนกรีต</div>
+            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div>
+                    <label for="input-L">ความยาวช่วงคาน (L)</label>
+                    <div class="input-group">
+                        <input type="number" id="input-L" class="form-control form-control-has-unit" value="4.0" min="0.5" max="20" step="0.1">
+                        <span class="input-unit">ม.</span>
+                    </div>
+                </div>
+                <div>
+                    <label for="input-support">รูปแบบจุดรองรับ (Support)</label>
+                    <select id="input-support" class="form-control" style="font-size: 13px;">
+                        <option value="16">ช่วงเดียว (Simple)</option>
+                        <option value="18.5">ต่อเนื่อง 1 ด้าน (One End)</option>
+                        <option value="21" selected>ต่อเนื่อง 2 ด้าน (Both Ends)</option>
+                        <option value="8">ยื่น (Cantilever)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div>
+                    <label for="input-b">ความกว้างหน้าตัด (b)</label>
+                    <div class="input-group">
+                        <input type="number" id="input-b" class="form-control form-control-has-unit" value="20" min="10" max="100" step="1">
+                        <span class="input-unit">ซม.</span>
+                    </div>
+                </div>
+                <div>
+                    <label for="input-h">ความลึกหน้าตัด (h)</label>
+                    <div class="input-group">
+                        <input type="number" id="input-h" class="form-control form-control-has-unit" value="40" min="15" max="200" step="1">
+                        <span class="input-unit">ซม.</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="input-cov">ระยะหุ้มคอนกรีต (Covering)</label>
+                <div class="input-group">
+                    <input type="number" id="input-cov" class="form-control form-control-has-unit" value="4" min="2" max="15" step="0.5">
+                    <span class="input-unit">ซม.</span>
+                </div>
+                <small style="color: var(--text-muted); font-size: 11px;">ระยะหุ้มจากขอบคอนกรีตถึงขอบนอกเหล็กปลอก</small>
+            </div>
+            <div class="form-group">
+                <label for="input-fc">กำลังอัดประลัยของคอนกรีต (f'<sub>c</sub>)</label>
+                <select id="input-fc" class="form-control">
+                    <option value="180">180 ksc (Cylinder)</option>
+                    <option value="240" selected>240 ksc (Cylinder)</option>
+                    <option value="280">280 ksc (Cylinder)</option>
+                    <option value="320">320 ksc (Cylinder)</option>
+                </select>
+            </div>
+
+            <div style="margin: 20px 0; border-top: 1px dashed var(--border);"></div>
+
+            <!-- Section 2: Longitudinal Reinforcement (Combined Tension, Comp, Side) -->
+            <div class="card-title" style="font-size: 16px; margin-bottom: 15px;">เหล็กเสริมตามยาว (Longitudinal Reinforcement)</div>
+            <div class="form-group">
+                <label for="input-fy">กำลังครากเหล็กตามยาว (f<sub>y</sub>)</label>
+                <select id="input-fy" class="form-control">
+                    <option value="3000">SD30 (เหล็กข้ออ้อย - 3,000 ksc)</option>
+                    <option value="4000" selected>SD40 (เหล็กข้ออ้อย - 4,000 ksc)</option>
+                    <option value="5000">SD50 (เหล็กข้ออ้อย - 5,000 ksc)</option>
+                </select>
+                <small style="color: var(--primary); font-size: 12px; display: block; margin-top: 5px;">
+                    * ใช้กำลังคราก f<sub>y</sub> ร่วมกันทั้งเหล็กรับแรงดึง, แรงอัด และเหล็กข้าง (A<sub>l</sub>)
+                </small>
+            </div>
+            
+            <label style="font-size: 13px; font-weight: 600; color: var(--secondary); margin-bottom: 8px; display: block;">1. เหล็กรับแรงดึง (Tension)</label>
+            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                <div>
+                    <label for="input-db" style="font-size: 12px;">ขนาด (DB)</label>
+                    <select id="input-db" class="form-control" style="font-size: 13px; padding: 8px;">
+                        <option value="10">DB10</option>
+                        <option value="12">DB12</option>
+                        <option value="16" selected>DB16</option>
+                        <option value="20">DB20</option>
+                        <option value="25">DB25</option>
+                        <option value="28">DB28</option>
+                        <option value="32">DB32</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="input-n" style="font-size: 12px;">จำนวนเส้น</label>
+                    <input type="number" id="input-n" class="form-control" value="4" min="2" max="20" step="1" style="font-size: 13px; padding: 8px;">
+                </div>
+                <div>
+                    <label for="input-rows" style="font-size: 12px;">การจัดเรียง</label>
+                    <select id="input-rows" class="form-control" style="font-size: 13px; padding: 8px;">
+                        <option value="1">1 ชั้น</option>
+                        <option value="2" selected>2 ชั้น</option>
+                    </select>
+                </div>
+            </div>
+
+            <label style="font-size: 13px; font-weight: 600; color: var(--secondary); margin-bottom: 8px; display: block;">2. เหล็กรับแรงอัด (Compression)</label>
+            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div>
+                    <label for="input-dbc" style="font-size: 12px;">ขนาด (DB)</label>
+                    <select id="input-dbc" class="form-control" style="font-size: 13px; padding: 8px;">
+                        <option value="12">DB12</option>
+                        <option value="16" selected>DB16</option>
+                        <option value="20">DB20</option>
+                        <option value="25">DB25</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="input-nc" style="font-size: 12px;">จำนวนเส้น (ปล่อย 0 หากไม่มี)</label>
+                    <input type="number" id="input-nc" class="form-control" value="0" min="0" max="10" step="1" style="font-size: 13px; padding: 8px;">
+                </div>
+            </div>
+
+            <label style="font-size: 13px; font-weight: 600; color: var(--secondary); margin-bottom: 8px; display: block;">3. เหล็กข้างรับแรงบิด (Side/Middle Bars)</label>
+            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div>
+                    <label for="input-dbs" style="font-size: 12px;">ขนาด (DB)</label>
+                    <select id="input-dbs" class="form-control" style="font-size: 13px; padding: 8px;">
+                        <option value="12" selected>DB12</option>
+                        <option value="16">DB16</option>
+                        <option value="20">DB20</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="input-ns" style="font-size: 12px;">จำนวนเส้น (ปล่อย 0 หากไม่มี)</label>
+                    <input type="number" id="input-ns" class="form-control" value="2" min="0" max="10" step="2" style="font-size: 13px; padding: 8px;">
+                </div>
+            </div>
+
+            <div style="margin: 20px 0; border-top: 1px dashed var(--border);"></div>
+
+            <!-- Section 3: Stirrups -->
+            <div class="card-title" style="font-size: 16px; margin-bottom: 15px;">เหล็กปลอก (Transverse Reinforcement)</div>
+            <div class="form-group">
+                <label for="input-fyt">กำลังครากเหล็กปลอก (f<sub>yv</sub>)</label>
+                <select id="input-fyt" class="form-control">
+                    <option value="2400" selected>SR24 (เหล็กกลม - 2,400 ksc)</option>
+                    <option value="3000">SD30 (เหล็กข้ออ้อย - 3,000 ksc)</option>
+                    <option value="4000">SD40 (เหล็กข้ออ้อย - 4,000 ksc)</option>
+                </select>
+            </div>
+            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div>
+                    <label for="input-dbv">ขนาดปลอก</label>
+                    <select id="input-dbv" class="form-control">
+                        <option value="6">RB6</option>
+                        <option value="9" selected>RB9</option>
+                        <option value="10">DB10</option>
+                        <option value="12">DB12</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="input-s">ระยะห่างระหว่างเหล็กปลอก (s)</label>
+                    <div class="input-group">
+                        <input type="number" id="input-s" class="form-control form-control-has-unit" value="15" min="5" max="30" step="1">
+                        <span class="input-unit">ซม.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin: 20px 0; border-top: 1px dashed var(--border);"></div>
+
+            <!-- Section 4: Factored Loads for D/C Check -->
+            <div class="card-title" style="font-size: 16px; margin-bottom: 15px;">แรงประลัยที่กระทำ (Factored Loads)</div>
+            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                <div>
+                    <label for="input-mu">M<sub>u</sub> (t-m)</label>
+                    <input type="number" id="input-mu" class="form-control" value="0" min="0" step="0.1">
+                </div>
+                <div>
+                    <label for="input-vu">V<sub>u</sub> (t)</label>
+                    <input type="number" id="input-vu" class="form-control" value="0" min="0" step="0.1">
+                </div>
+                <div>
+                    <label for="input-tu">T<sub>u</sub> (t-m)</label>
+                    <input type="number" id="input-tu" class="form-control" value="0" min="0" step="0.1">
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- Panel Right: Outputs & Visualization -->
+        <div class="results-container">
+            <!-- Top Controls (Print + Alerts) -->
+            <div style="display: flex; flex-direction: column; gap: 15px;">
+                <div style="display: flex; justify-content: flex-end;">
+                    <button onclick="printReport()" class="btn-print">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 9V2h12v7"></path>
+                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                            <rect x="6" y="14" width="12" height="8"></rect>
+                        </svg>
+                        พิมพ์รายงานออกแบบ (PDF)
+                    </button>
+                </div>
+                
+                <!-- Congestion Warning Alert -->
+                <div id="alert-congestion" style="display: none; background-color: #fee2e2; border: 1px solid #ef4444; color: #991b1b; padding: 12px 16px; border-radius: 8px; font-weight: 600; font-size: 14px; text-align: center; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+                    ⚠️ คำเตือน: ใส่เหล็กถี่เกิน! (ช่องว่างระหว่างเหล็กน้อยกว่าเกณฑ์)
+                </div>
+            </div>
+
+            <!-- 3 Main Design Capacities -->
+            <div class="main-results-grid">
+                <div class="main-result-card card-moment">
+                    <div class="main-result-label">กำลังออกแบบโมเมนต์</div>
+                    <div class="main-result-value" id="out-phiMn">0.00</div>
+                    <div class="main-result-unit">ตัน-เมตร (&phi;M<sub>n</sub>)</div>
+                </div>
+                <div class="main-result-card card-shear">
+                    <div class="main-result-label">กำลังออกแบบแรงเฉือน</div>
+                    <div class="main-result-value" id="out-phiVn">0.00</div>
+                    <div class="main-result-unit">ตัน (&phi;V<sub>n</sub>)</div>
+                </div>
+                <div class="main-result-card card-torsion">
+                    <div class="main-result-label">กำลังออกแบบแรงบิด</div>
+                    <div class="main-result-value" id="out-phiTn">0.00</div>
+                    <div class="main-result-unit">ตัน-เมตร (&phi;T<sub>n</sub>)</div>
+                </div>
+            </div>
+
+            <!-- Demand vs Capacity (D/C Ratio) -->
+            <div class="card">
+                <div class="card-title">ตรวจสอบกำลังรับน้ำหนัก (D/C Ratio)</div>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: -10px; margin-bottom: 15px;">
+                    * ค่า Strength Reduction Factor (&phi;): สำหรับโมเมนต์ดัด (&phi;=0.90 หากคราก), แรงเฉือนและแรงบิด &phi;=0.85 (ตาม ACI 318)
+                </p>
+                
+                <div style="display: flex; flex-direction: column; gap: 15px;">
+                    <!-- Moment D/C -->
+                    <div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom: 5px; font-size: 14px;">
+                            <span>โมเมนต์ดัด</span>
+                            <span id="dc-badge-m" class="status-badge">-</span>
+                        </div>
+                        <div style="background: #e2e8f0; height: 10px; border-radius: 5px; overflow: hidden;">
+                            <div id="dc-bar-m" style="height: 100%; width: 0%; transition: 0.3s;"></div>
+                        </div>
+                        <div style="font-size: 12px; color: var(--text-muted); text-align: right; margin-top: 4px;">
+                            M<sub>u</sub>: <span id="out-mu-disp">0.00</span> / อัตราส่วน D/C: <strong id="out-dc-m">0.00</strong>
+                        </div>
+                    </div>
+
+                    <!-- Shear D/C -->
+                    <div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom: 5px; font-size: 14px;">
+                            <span>แรงเฉือน</span>
+                            <span id="dc-badge-v" class="status-badge">-</span>
+                        </div>
+                        <div style="background: #e2e8f0; height: 10px; border-radius: 5px; overflow: hidden;">
+                            <div id="dc-bar-v" style="height: 100%; width: 0%; transition: 0.3s;"></div>
+                        </div>
+                        <div style="font-size: 12px; color: var(--text-muted); text-align: right; margin-top: 4px;">
+                            V<sub>u</sub>: <span id="out-vu-disp">0.00</span> / อัตราส่วน D/C: <strong id="out-dc-v">0.00</strong>
+                        </div>
+                    </div>
+
+                    <!-- Torsion D/C -->
+                    <div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom: 5px; font-size: 14px;">
+                            <span>แรงบิด</span>
+                            <span id="dc-badge-t" class="status-badge">-</span>
+                        </div>
+                        <div style="background: #e2e8f0; height: 10px; border-radius: 5px; overflow: hidden;">
+                            <div id="dc-bar-t" style="height: 100%; width: 0%; transition: 0.3s;"></div>
+                        </div>
+                        <div style="font-size: 12px; color: var(--text-muted); text-align: right; margin-top: 4px;">
+                            T<sub>u</sub>: <span id="out-tu-disp">0.00</span> / อัตราส่วน D/C: <strong id="out-dc-t">0.00</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACI Design Checks -->
+            <div class="card">
+                <div class="card-title">ตรวจสอบข้อกำหนด ACI 318 (Minimum Requirement)</div>
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <!-- Minimum Depth (h_min) Check -->
+                    <div class="check-item">
+                        <div style="font-size: 14px;">
+                            <strong>1. ความลึกคานขั้นต่ำ (Minimum Depth)</strong><br>
+                            <span style="font-size:12px; color:var(--text-muted);">
+                                จัดใส่ h = <span id="chk-h">0.0</span> cm / ต้องการ h<sub>min</sub> = <span id="chk-hmin">0.0</span> cm<br>
+                                <span id="chk-hmin-formula" style="font-family: monospace; font-size: 11px; background: #f1f5f9; padding: 2px 4px; border-radius: 4px; color: #1e3a8a;"></span>
+                            </span>
+                        </div>
+                        <div id="badge-hmin" class="status-badge">-</div>
+                    </div>
+
+                    <!-- Tension Steel Check -->
+                    <div class="check-item">
+                        <div style="font-size: 14px;">
+                            <strong>2. ปริมาณเหล็กเสริมดึง (A<sub>s</sub>)</strong><br>
+                            <span style="font-size:12px; color:var(--text-muted);">
+                                จัดใส่ A<sub>s</sub> = <span id="chk-as">0.00</span> cm² / ต้องการ A<sub>s,req</sub> = <span id="chk-asreq">0.00</span> cm²<br>
+                                <span id="chk-asreq-formula" style="font-family: monospace; font-size: 11px; background: #f1f5f9; padding: 2px 4px; border-radius: 4px; color: #1e3a8a;"></span>
+                            </span>
+                        </div>
+                        <div id="badge-asreq" class="status-badge">-</div>
+                    </div>
+                    
+                    <!-- Tension Control (Max Steel) -->
+                    <div class="check-item">
+                        <div style="font-size: 14px;">
+                            <strong>3. พฤติกรรมหน้าตัด (Tension-Controlled)</strong><br>
+                            <span style="font-size:12px; color:var(--text-muted);">ความเครียดเหล็กดึง &epsilon;<sub>t</sub> = <span id="chk-epst">0.0000</span> (ควร &ge; 0.005)</span>
+                        </div>
+                        <div id="badge-epst" class="status-badge">-</div>
+                    </div>
+
+                    <!-- Shear Adequacy Check -->
+                    <div class="check-item">
+                        <div style="font-size: 14px;">
+                            <strong>4. ความเพียงพอต่อแรงเฉือน (Shear Adequacy)</strong><br>
+                            <span style="font-size:12px; color:var(--text-muted);">
+                                <span id="chk-shear-adeq-val"></span><br>
+                                <span style="font-family: monospace; font-size: 11px; background: #f1f5f9; padding: 2px 4px; border-radius: 4px; color: #1e3a8a;">ตรวจสอบ V<sub>s,req</sub> &le; 2.12&radic;f'<sub>c</sub> b d</span>
+                            </span>
+                        </div>
+                        <div id="badge-shear-adeq" class="status-badge">-</div>
+                    </div>
+
+                    <!-- Combined Adequacy Check -->
+                    <div class="check-item">
+                        <div style="font-size: 14px;">
+                            <strong>5. ความเพียงพอแรงเฉือน+บิด (Combined Adequacy)</strong><br>
+                            <span style="font-size:12px; color:var(--text-muted);">หน่วยแรงเฉือน+บิด &le; กำลังอัดที่ยอมให้ <span id="chk-adequacy-val"></span></span>
+                        </div>
+                        <div id="badge-adequacy" class="status-badge">-</div>
+                    </div>
+
+                    <!-- Stirrup Spacing -->
+                    <div class="check-item">
+                        <div style="font-size: 14px;">
+                            <strong>6. ระยะห่างเหล็กปลอก (Stirrup Spacing)</strong><br>
+                            <span style="font-size:12px; color:var(--text-muted);">
+                                ที่จัดใส่ S = <span id="chk-s">0</span> cm / ที่ต้องการ S<sub>req</sub> = <span id="chk-sreq">0.0</span> cm<br>
+                                S<sub>max</sub> = <span id="chk-smax"></span> cm &rarr; <span id="chk-smax-formula" style="font-family: monospace; font-size: 11px; background: #f1f5f9; padding: 2px 4px; border-radius: 4px; color: #1e3a8a;"></span>
+                            </span>
+                        </div>
+                        <div id="badge-spacing" class="status-badge">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dynamic Beam Section Drawing -->
+            <div class="card">
+                <div class="card-title">รูปจำลองหน้าตัด (Cross Section)</div>
+                <div class="visual-box">
+                    <div id="svg-wrapper" style="width: 100%; text-align: center;">
+                        <!-- SVG renders here dynamically via JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        &copy; โปรแกรมวิเคราะห์ออกแบบคาน อ้างอิงตาม ACI 318 แนะนำให้วิศวกรตรวจทานทุกครั้ง
+    </footer>
+</div>
+
+<script>
+    // Get Elements
+    const inputs = ['L', 'support', 'b', 'h', 'cov', 'fc', 'fy', 'db', 'n', 'rows', 'dbc', 'nc', 'fyt', 'dbv', 's', 'ns', 'dbs', 'mu', 'vu', 'tu'].reduce((acc, cur) => {
+        acc[cur] = document.getElementById(`input-${cur}`);
+        return acc;
+    }, {});
+
+    const outputs = {
+        phiMn_out: document.getElementById('out-phiMn'),
+        phiVn_out: document.getElementById('out-phiVn'),
+        phiTn_out: document.getElementById('out-phiTn'),
+        alertCongestion: document.getElementById('alert-congestion'),
+        svgWrapper: document.getElementById('svg-wrapper')
+    };
+
+    // ACI Globals for reporting
+    let rep_L = 0, rep_Support = 0, rep_Hmin = 0;
+    let rep_As = 0, rep_AsMin = 0, rep_epst = 0, rep_phiM = 0;
+    let rep_S = 0, rep_Sreq = 0, rep_Smax = 0;
+    let rep_d = 0, rep_c = 0, rep_dt = 0;
+    let isAdequate = false, adequacyStress = 0, adequacyLimit = 0;
+    let rep_AsReq = 0, rep_SmaxFormula = "";
+    let rep_VsReq = 0, rep_Limit2Vs = 0, rep_IsShearAdequate = false;
+
+    // Detailed Math Globals
+    let rep_beta1 = 0, rep_a = 0, rep_fs_prime = 0, rep_dprime = 0, rep_Mn = 0;
+    let rep_Vc = 0, rep_Vs = 0, rep_Vn = 0;
+    let rep_Acp = 0, rep_pcp = 0, rep_Aoh = 0, rep_Ao = 0, rep_ph = 0, rep_Tth = 0;
+    let rep_Tns = 0, rep_Tnl = 0, rep_Tn = 0, rep_phiTn = 0;
+    let rep_vu_stress = 0, rep_tu_stress = 0;
+
+    function calculate() {
+        // Read Inputs
+        const L_m = parseFloat(inputs.L.value);
+        const support_div = parseFloat(inputs.support.value);
+        const b = parseFloat(inputs.b.value);
+        const h = parseFloat(inputs.h.value);
+        const clear_cov = parseFloat(inputs.cov.value); // ระยะหุ้มสุทธิ
+        const fc = parseFloat(inputs.fc.value);
+        const fy = parseFloat(inputs.fy.value); // Used for Longitudinal: Tension, Comp, Side
+        const db = parseFloat(inputs.db.value);
+        const n = parseInt(inputs.n.value);
+        const rows = parseInt(inputs.rows.value);
+        
+        // Compression Steel
+        const dbc = inputs.dbc ? parseFloat(inputs.dbc.value) : 12;
+        const nc = inputs.nc ? parseInt(inputs.nc.value) : 0;
+
+        // Side Steel (Middle Bar)
+        const dbs = inputs.dbs ? parseFloat(inputs.dbs.value) : 12;
+        const ns = inputs.ns ? parseInt(inputs.ns.value) : 0;
+
+        // Transverse Steel
+        const fyt = parseFloat(inputs.fyt.value); // Used for Stirrups only
+        const dbv = parseFloat(inputs.dbv.value);
+        const s = parseFloat(inputs.s.value);
+        
+        // Factored Loads
+        const mu = inputs.mu ? parseFloat(inputs.mu.value) || 0 : 0;
+        const vu = inputs.vu ? parseFloat(inputs.vu.value) || 0 : 0;
+        const tu = inputs.tu ? parseFloat(inputs.tu.value) || 0 : 0;
+
+        if (isNaN(L_m) || isNaN(support_div) || isNaN(b) || isNaN(h) || isNaN(clear_cov) || isNaN(n) || isNaN(s) || b <= 0 || h <= 0) return;
+
+        // ==========================
+        // 1. Calculate Minimum Depth (h_min) ACI Table 9.3.1.1
+        // ==========================
+        const L_cm = L_m * 100;
+        const fy_mpa = fy * 0.0980665;
+        const mod_fy = 0.4 + (fy_mpa / 700);
+        const h_min = (L_cm / support_div) * mod_fy;
+        rep_L = L_m; rep_Support = support_div; rep_Hmin = h_min;
+
+        // ==========================
+        // 2. Calculate Depths (d, dt, d')
+        // ==========================
+        const db_cm = db / 10;
+        const dbv_cm = dbv / 10;
+        const dbc_cm = dbc / 10;
+        
+        const y1 = clear_cov + dbv_cm + (db_cm / 2); 
+        let y_bar = y1;
+        let n1 = n, n2 = 0;
+
+        if (rows === 2 && n > 1) {
+            n1 = Math.ceil(n / 2); 
+            n2 = n - n1;           
+            const clear_spacing = Math.max(2.5, db_cm); 
+            const y2 = y1 + clear_spacing + db_cm;
+            y_bar = ((n1 * y1) + (n2 * y2)) / n;
+        }
+
+        const d = h - y_bar;
+        const dt = h - y1; 
+        const d_prime = clear_cov + dbv_cm + (dbc_cm / 2); 
+
+        let isCongested = false;
+        const available_width = b - (2 * clear_cov) - (2 * dbv_cm);
+        if (n1 > 1) {
+            const min_spacing = Math.max(2.5, db_cm);
+            const actual_spacing = (available_width - (n1 * db_cm)) / (n1 - 1);
+            if (actual_spacing < min_spacing) isCongested = true;
+        }
+        outputs.alertCongestion.style.display = isCongested ? 'block' : 'none';
+
+        // ==========================
+        // 3. Flexure ACI 318
+        // ==========================
+        const abar = (Math.PI * Math.pow(db_cm, 2)) / 4; 
+        const as_total = n * abar;
+        
+        const a_comp_bar = (Math.PI * Math.pow(dbc_cm, 2)) / 4; 
+        const as_comp = nc > 0 ? nc * a_comp_bar : 0;
+        
+        let beta1 = 0.85;
+        if (fc > 280) {
+            beta1 = 0.85 - (0.05 * (fc - 280)) / 70;
+            if (beta1 < 0.65) beta1 = 0.65;
+        }
+
+        let a = 0, c_axis = 0, fs_prime = 0;
+        
+        if (as_comp > 0) {
+            a = ((as_total) * fy) / (0.85 * fc * b);
+            c_axis = a / beta1;
+            
+            fs_prime = c_axis > 0 ? 6120 * (d_prime - c_axis) / c_axis : 0;
+            
+        if (c_axis <= 0 || fs_prime < fy) {
+                const A_quad = 0.85 * fc * beta1 * b;
+                const B_quad = (as_comp * 6120) - (as_total * fy);
+                const C_quad = -(as_comp * 6120 * d_prime);
+                c_axis = (-B_quad + Math.sqrt(Math.pow(B_quad, 2) - 4 * A_quad * C_quad)) / (2 * A_quad);
+                a = beta1 * c_axis;
+                fs_prime = 6120 * (c_axis - d_prime) / c_axis;
+                
+                if (fs_prime > fy) fs_prime = fy;
+                if (fs_prime < -fy) fs_prime = -fy; 
+            } else {
+                fs_prime = fy; 
+            }
+        } else {
+            a = (as_total * fy) / (0.85 * fc * b);
+            c_axis = a / beta1;
+        }
+
+        const Mn_kgcm = (as_total*fy)*(d-a/2); 
+        const Mn_ton_m = Mn_kgcm / 100000;
+
+        const eps_t = c_axis > 0 ? 0.003 * (dt - c_axis) / c_axis : 0.005;
+        let phi_m = 0.90;
+        
+        
+        const phiMn = Mn_ton_m * phi_m;
+        const as_min = Math.max((0.8 * Math.sqrt(fc)) / fy, 14 / fy) * b * d;
+
+        const mu_kgcm = mu * 100000;
+        const Rn = mu_kgcm / (0.90 * b * Math.pow(d, 2));
+        const inner = 1 - ((2 * Rn) / (0.85 * fc));
+        let As_req_calc = 0;
+        let asreq_formula_str = "";
+        
+        if (mu === 0) {
+            As_req_calc = 0;
+            asreq_formula_str = "M<sub>u</sub> = 0 &rarr; ใช้เหล็กขั้นต่ำ";
+        } else if (inner < 0) {
+            As_req_calc = Infinity;
+            asreq_formula_str = "R<sub>n</sub> สูงเกินไป &rarr; ต้องการเสริมเหล็กรับแรงอัด (Compression Steel)";
+        } else {
+            const rho_req = (0.85 * fc / fy) * (1 - Math.sqrt(inner));
+            As_req_calc = rho_req * b * d;
+            asreq_formula_str = `R<sub>n</sub>=${Rn.toFixed(2)} ksc &rarr; A<sub>s,req</sub>(คำนวณ)=${As_req_calc.toFixed(2)} cm²`;
+        }
+        
+        const governing_As_req = Math.max(As_req_calc, as_min);
+
+        // ==========================
+        // 4. Shear & Torsion ACI 318
+        // ==========================
+        const phi_v = 0.85;
+        const phi_t = 0.85;
+        
+        const a_stirrup_leg = (Math.PI * Math.pow(dbv_cm, 2)) / 4; 
+        const Av = 2 * a_stirrup_leg;
+
+        const Vc_kg = 0.53 * Math.sqrt(fc) * b * d; 
+        const Vs_kg = (Av * fyt * d) / s;
+
+        const Vn_ton = (Vc_kg + Vs_kg) / 1000;
+        const phiVn = Vn_ton * phi_v;
+
+        const c_t = clear_cov + (dbv_cm / 2); 
+        const x1 = b - (2 * c_t);
+        const y1_torsion = h - (2 * c_t);
+        
+        const Acp = b * h;
+        const Pcp = 2 * (b + h);
+        const Tth_kgcm = 0.27 * Math.sqrt(fc) * Math.pow(Acp, 2) / Pcp;
+
+        let Tn_ton_m = 0, phiTn = 0, Aoh = 0, Ao = 0, ph = 0;
+        let Tns_kg_cm = 0, Tnl_kg_cm = 0;
+
+        if (x1 > 0 && y1_torsion > 0) {
+            Aoh = x1 * y1_torsion;
+            Ao = 0.85 * Aoh;
+            ph = 2 * (x1 + y1_torsion);
+
+            const At = a_stirrup_leg;
+            // Torsion Stirrups use fyt
+            Tns_kg_cm = (2 * Ao * At * fyt) / s;
+            
+            // Longitudinal Side Bars use fy
+            const a_side_bar = (Math.PI * Math.pow(dbs / 10, 2)) / 4;
+            const Al = ns * a_side_bar; 
+            
+            if (ph > 0 && Al > 0) Tnl_kg_cm = (2 * Ao * Al * fy) / ph; 
+
+            if(ns > 0){
+                 Tn_ton_m = Math.min(Tns_kg_cm, Tnl_kg_cm) / 100000;
+                 phiTn = Tn_ton_m * phi_t;
+            }
+        }
+
+        // ==========================
+        // 5. Section Adequacy & Spacing Req
+        // ==========================
+        let req_Av_s = 0, req_At_s = 0;
+        const vu_kg = vu * 1000;
+        const tu_kgcm = tu * 100000;
+
+        const Vs_req = Math.max(0, (vu_kg / phi_v) - Vc_kg);
+        const limit1_Vs = 1.06 * Math.sqrt(fc) * b * d;
+        const limit2_Vs = 2.12 * Math.sqrt(fc) * b * d;
+        const isShearAdequate = Vs_req <= limit2_Vs;
+
+        let stress_vu = vu_kg / (b * d);
+        let stress_tu = (tu_kgcm * ph) / (1.7 * Math.pow(Aoh, 2));
+        if (isNaN(stress_tu) || !isFinite(stress_tu)) stress_tu = 0;
+        
+        const comb_stress = Math.sqrt(Math.pow(stress_vu, 2) + Math.pow(stress_tu, 2));
+        const adequacy_limit = phi_v * ((Vc_kg / (b * d)) + 2.12 * Math.sqrt(fc));
+        isAdequate = comb_stress <= adequacy_limit;
+
+        if (vu_kg > phi_v * Vc_kg) req_Av_s = (vu_kg - phi_v * Vc_kg) / (phi_v * fyt * d);
+        if (tu_kgcm > phi_t * Tth_kgcm) req_At_s = tu_kgcm / (phi_t * 2 * Ao * fyt);
+        
+        let sum_req = req_Av_s + 2 * req_At_s;
+        const min_sum = Math.max((0.2 * Math.sqrt(fc) * b) / fyt, (3.5 * b) / fyt);
+
+        let s_max = 0;
+        let smax_formula_str = "";
+        
+        if (tu_kgcm > phi_t * Tth_kgcm) {
+            s_max = Math.min(ph / 8, 30);
+            smax_formula_str = `ควบคุมด้วยแรงบิด: min(p<sub>h</sub>/8, 30) = min(${(ph/8).toFixed(1)}, 30)`;
+        } else {
+            if (Vs_req > limit2_Vs) {
+                smax_formula_str = `V<sub>s,req</sub> > 2.12&radic;f'<sub>c</sub>b<sub>w</sub>d &rarr; <span style="color:red; font-weight:bold;">หน้าตัดไม่เพียงพอ</span>`;
+                s_max = 0;
+            } else if (Vs_req > limit1_Vs) {
+                s_max = Math.min(d / 4, 30);
+                smax_formula_str = `V<sub>s,req</sub> > 1.06&radic;f'<sub>c</sub>b<sub>w</sub>d &rarr; S<sub>max</sub> = min(d/4, 30) = min(${(d/4).toFixed(1)}, 30)`;
+            } else {
+                s_max = Math.min(d / 2, 60);
+                smax_formula_str = `V<sub>s,req</sub> &le; 1.06&radic;f'<sub>c</sub>b<sub>w</sub>d &rarr; S<sub>max</sub> = min(d/2, 60) = min(${(d/2).toFixed(1)}, 60)`;
+            }
+        }
+
+        let s_req = s_max;
+        if (vu_kg > 0.5 * phi_v * Vc_kg || tu_kgcm > phi_t * Tth_kgcm) {
+            sum_req = Math.max(sum_req, min_sum); 
+            if(sum_req > 0) s_req = (2 * a_stirrup_leg) / sum_req;
+        }
+
+        // --- Store Global Data for Report ---
+        rep_As = as_total; rep_AsMin = as_min;
+        rep_epst = eps_t; rep_phiM = phi_m;
+        rep_S = s; rep_Sreq = s_req; rep_Smax = s_max;
+        adequacyStress = comb_stress; adequacyLimit = adequacy_limit;
+        rep_AsReq = governing_As_req; rep_SmaxFormula = smax_formula_str;
+        rep_VsReq = Vs_req; rep_Limit2Vs = limit2_Vs; rep_IsShearAdequate = isShearAdequate;
+        
+        rep_d = d; rep_dt = dt; rep_dprime = d_prime; rep_c = c_axis; rep_a = a; rep_beta1 = beta1; rep_fs_prime = fs_prime;
+        rep_Mn = Mn_ton_m;
+        rep_Vc = Vc_kg / 1000; rep_Vs = Vs_kg / 1000; rep_Vn = Vn_ton;
+        rep_Acp = Acp; rep_pcp = Pcp; rep_Aoh = Aoh; rep_Ao = Ao; rep_ph = ph; rep_Tth = Tth_kgcm / 100000;
+        rep_Tns = Tns_kg_cm / 100000; rep_Tnl = Tnl_kg_cm / 100000; rep_Tn = Tn_ton_m; rep_phiTn = phiTn;
+        rep_vu_stress = stress_vu; rep_tu_stress = stress_tu;
+
+        // Update UI Text
+        outputs.phiMn_out.innerText = phiMn.toFixed(2);
+        outputs.phiVn_out.innerText = phiVn.toFixed(2);
+        outputs.phiTn_out.innerText = phiTn.toFixed(2);
+
+        // Update DC
+        const dc_m = phiMn > 0 ? mu / phiMn : 0;
+        const dc_v = phiVn > 0 ? vu / phiVn : 0;
+        const dc_t = phiTn > 0 ? tu / phiTn : 0;
+
+        function updateDC(id, dc, demand) {
+            document.getElementById(`out-${id}u-disp`).innerText = demand.toFixed(2);
+            document.getElementById(`out-dc-${id}`).innerText = dc.toFixed(2);
+            const bar = document.getElementById(`dc-bar-${id}`);
+            const badge = document.getElementById(`dc-badge-${id}`);
+            bar.style.width = Math.min(dc * 100, 100) + '%';
+            if (demand <= 0.001) {
+                badge.innerText = "ไม่มีแรงกระทำ";
+                badge.className = "status-badge";
+                bar.style.background = "#e2e8f0";
+            } else if (dc <= 1.0) {
+                badge.innerText = "ผ่าน (OK)";
+                badge.className = "status-badge status-success";
+                bar.style.background = "var(--success)";
+            } else {
+                badge.innerText = "ไม่ผ่าน (NG)";
+                badge.className = "status-badge status-danger";
+                bar.style.background = "var(--danger)";
+            }
+        }
+        updateDC('m', dc_m, mu);
+        updateDC('v', dc_v, vu);
+        updateDC('t', dc_t, tu);
+
+        // Update Checks UI
+        document.getElementById('chk-h').innerText = h.toFixed(1);
+        document.getElementById('chk-hmin').innerText = h_min.toFixed(1);
+        document.getElementById('chk-hmin-formula').innerHTML = `h<sub>min</sub> = (L/${support_div}) &times; (0.4 + f<sub>y</sub>/700) = ${h_min.toFixed(1)} cm`;
+        const badgeHmin = document.getElementById('badge-hmin');
+        if (h >= h_min) {
+            badgeHmin.innerText = "ผ่าน"; badgeHmin.className = "status-badge status-success";
+        } else {
+            badgeHmin.innerText = "น้อยกว่าเกณฑ์ (ต้องเช็คแอ่นตัว)"; badgeHmin.className = "status-badge status-warning";
+        }
+
+        document.getElementById('chk-as').innerText = as_total.toFixed(2);
+        document.getElementById('chk-asreq').innerText = governing_As_req.toFixed(2);
+        document.getElementById('chk-asreq-formula').innerHTML = asreq_formula_str + ` | A<sub>s,min</sub>=${as_min.toFixed(2)} cm²`;
+        const badgeAsreq = document.getElementById('badge-asreq');
+        if (as_total >= governing_As_req) {
+            badgeAsreq.innerText = "ผ่าน"; badgeAsreq.className = "status-badge status-success";
+        } else {
+            badgeAsreq.innerText = "เหล็กน้อยกว่าเกณฑ์"; badgeAsreq.className = "status-badge status-danger";
+        }
+
+        document.getElementById('chk-epst').innerText = eps_t.toFixed(4);
+        const badgeEpst = document.getElementById('badge-epst');
+        if (eps_t >= 0.005) {
+            badgeEpst.innerText = "ผ่าน (Tension-Controlled)"; badgeEpst.className = "status-badge status-success";
+        
+        } else {
+            badgeEpst.innerText = "ไม่ผ่าน (Compression)"; badgeEpst.className = "status-badge status-danger";
+        }
+
+        document.getElementById('chk-shear-adeq-val').innerHTML = `V<sub>s,req</sub> = ${(Vs_req/1000).toFixed(2)} t &le; V<sub>s,max</sub> = ${(limit2_Vs/1000).toFixed(2)} t`;
+        const badgeShearAdeq = document.getElementById('badge-shear-adeq');
+        if (isShearAdequate) {
+            badgeShearAdeq.innerText = "ผ่าน"; badgeShearAdeq.className = "status-badge status-success";
+        } else {
+            badgeShearAdeq.innerText = "หน้าตัดเล็กเกินไป"; badgeShearAdeq.className = "status-badge status-danger";
+        }
+
+        document.getElementById('chk-adequacy-val').innerText = `(${comb_stress.toFixed(2)} ≤ ${adequacy_limit.toFixed(2)} ksc)`;
+        const badgeAdeq = document.getElementById('badge-adequacy');
+        if (isAdequate) {
+            badgeAdeq.innerText = "ผ่าน"; badgeAdeq.className = "status-badge status-success";
+        } else {
+            badgeAdeq.innerText = "หน้าตัดเล็กเกินไป"; badgeAdeq.className = "status-badge status-danger";
+        }
+
+        document.getElementById('chk-s').innerText = s.toFixed(1);
+        document.getElementById('chk-sreq').innerText = s_req.toFixed(1);
+        document.getElementById('chk-smax').innerText = s_max.toFixed(1);
+        document.getElementById('chk-smax-formula').innerHTML = smax_formula_str;
+        const badgeSpacing = document.getElementById('badge-spacing');
+        if (s_max > 0 && s <= s_req && s <= s_max) {
+            badgeSpacing.innerText = "ผ่าน"; badgeSpacing.className = "status-badge status-success";
+        } else {
+            badgeSpacing.innerText = "ไม่ผ่าน (ระยะห่างเกิน)"; badgeSpacing.className = "status-badge status-danger";
+        }
+
+        drawSection(b, h, clear_cov, n, db_cm, dbv_cm, ns, dbs, rows, n1, n2, y_bar, nc, dbc_cm, d_prime);
+    }
+
+    function drawSection(b, h, clear_cov, n, db_cm, dbv_cm, ns, dbs, rows, n1, n2, y_bar, nc, dbc_cm, d_prime) {
+        const svgW = 340;
+        const svgH = 400;
+        const padX = 70;
+        const padY = 40;
+        const drawH = svgH - (2 * padY);
+        let scale = drawH / h;
+        let drawW = b * scale;
+        
+        if (drawW > svgW - (2 * padX)) { drawW = svgW - (2 * padX); scale = drawW / b; }
+        
+        const startX = (svgW - drawW) / 2;
+        const startY = padY;
+        const beamHeightRendered = h * scale;
+
+        const stirrupCoverDraw = clear_cov * scale;
+        const stirrupX = startX + stirrupCoverDraw;
+        const stirrupY = startY + stirrupCoverDraw;
+        const stirrupW = drawW - (2 * stirrupCoverDraw);
+        const stirrupH = beamHeightRendered - (2 * stirrupCoverDraw);
+        const stirrupMarkup = `<rect x="${stirrupX}" y="${stirrupY}" width="${stirrupW}" height="${stirrupH}" fill="none" stroke="#059669" stroke-width="2.5" rx="6" />`;
+
+        function drawLayer(numBars, cy, rRadius, color, strokeColor) {
+            let markup = '';
+            const startRebarX = stirrupX + (dbv_cm + (rRadius*2/scale)/2) * scale;
+            const endRebarX = stirrupX + stirrupW - (dbv_cm + (rRadius*2/scale)/2) * scale;
+            if (numBars === 1) {
+                markup += `<circle cx="${startX + drawW/2}" cy="${cy}" r="${rRadius}" fill="${color}" stroke="${strokeColor}" stroke-width="1.5" />`;
+            } else if (numBars > 1) {
+                const spacing = (endRebarX - startRebarX) / (numBars - 1);
+                for(let i = 0; i < numBars; i++) {
+                    markup += `<circle cx="${startRebarX + i*spacing}" cy="${cy}" r="${rRadius}" fill="${color}" stroke="${strokeColor}" stroke-width="1.5" />`;
+                }
+            }
+            return markup;
+        }
+
+        let mainRebarMarkup = '';
+        const rebarRadius = Math.max(3, db_cm * scale * 0.5);
+        const y1_true = stirrupY + stirrupH - (dbv_cm + db_cm/2) * scale;
+        mainRebarMarkup += drawLayer(n1, y1_true, rebarRadius, "#ef4444", "#7f1d1d");
+        if (rows === 2 && n2 > 0) {
+            const clear_spacing = Math.max(2.5, db_cm); 
+            const y2_true = y1_true - (clear_spacing + db_cm) * scale;
+            mainRebarMarkup += drawLayer(n2, y2_true, rebarRadius, "#ef4444", "#7f1d1d");
+        }
+
+        let compRebarMarkup = '';
+        if (nc > 0) {
+            const compRadius = Math.max(3, dbc_cm * scale * 0.5);
+            const cy_comp = startY + d_prime * scale;
+            compRebarMarkup = drawLayer(nc, cy_comp, compRadius, "#3b82f6", "#1e3a8a");
+        }
+
+        let sideBarMarkup = '';
+        if (ns > 0) {
+            const sideBarRadius = Math.max(2.5, (dbs / 10) * scale * 0.5);
+            const dbs_cm = dbs / 10;
+            const n_left = Math.ceil(ns / 2);
+            const n_right = Math.floor(ns / 2);
+            const drawZone = stirrupH * 0.6;
+            const startZone = stirrupY + (stirrupH * 0.2);
+            const sideBarXLeft = stirrupX + (dbv_cm + dbs_cm/2) * scale;
+            const sideBarXRight = stirrupX + stirrupW - (dbv_cm + dbs_cm/2) * scale;
+
+            const spacingY = drawZone / (n_left > 1 ? n_left - 1 : 1);
+            for (let i = 0; i < n_left; i++) {
+                let cy = startZone + (i * spacingY); if(n_left===1) cy = stirrupY + stirrupH/2;
+                sideBarMarkup += `<circle cx="${sideBarXLeft}" cy="${cy}" r="${sideBarRadius}" fill="#8b5cf6" stroke="#4c1d95" stroke-width="1.5" />`;
+            }
+            const spacingYRight = drawZone / (n_right > 1 ? n_right - 1 : 1);
+            for (let i = 0; i < n_right; i++) {
+                let cy = startZone + (i * spacingYRight); if(n_right===1) cy = stirrupY + stirrupH/2;
+                sideBarMarkup += `<circle cx="${sideBarXRight}" cy="${cy}" r="${sideBarRadius}" fill="#8b5cf6" stroke="#4c1d95" stroke-width="1.5" />`;
+            }
+        }
+
+        const centroidY = startY + beamHeightRendered - (y_bar * scale);
+
+        const svg = `
+            <svg id="rc-beam-svg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}">
+                <rect x="${startX}" y="${startY}" width="${drawW}" height="${beamHeightRendered}" fill="#cbd5e1" stroke="#475569" stroke-width="3" rx="4" />
+                ${stirrupMarkup} ${sideBarMarkup} ${mainRebarMarkup} ${compRebarMarkup}
+
+                <line x1="${startX}" y1="${startY - 15}" x2="${startX + drawW}" y2="${startY - 15}" stroke="#475569" stroke-width="1.5" />
+                <polyline points="${startX+5},${startY-18} ${startX},${startY-15} ${startX+5},${startY-12}" fill="none" stroke="#475569" stroke-width="1.5" />
+                <polyline points="${startX+drawW-5},${startY-18} ${startX+drawW},${startY-15} ${startX+drawW-5},${startY-12}" fill="none" stroke="#475569" stroke-width="1.5" />
+                <text x="${startX + drawW/2}" y="${startY - 22}" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">b = ${b} cm</text>
+
+                <line x1="${startX - 15}" y1="${startY}" x2="${startX - 15}" y2="${startY + beamHeightRendered}" stroke="#475569" stroke-width="1.5" />
+                <polyline points="${startX-18},${startY+5} ${startX-15},${startY} ${startX-12},${startY+5}" fill="none" stroke="#475569" stroke-width="1.5" />
+                <polyline points="${startX-18},${startY+beamHeightRendered-5} ${startX-15},${startY+beamHeightRendered} ${startX-12},${startY+beamHeightRendered-5}" fill="none" stroke="#475569" stroke-width="1.5" />
+                <text x="${startX - 22}" y="${startY + beamHeightRendered/2}" text-anchor="middle" transform="rotate(-90, ${startX - 22}, ${startY + beamHeightRendered/2})" font-size="12" font-weight="600" fill="#475569">h = ${h} cm</text>
+
+                <line x1="${startX + drawW + 15}" y1="${startY}" x2="${startX + drawW + 15}" y2="${centroidY}" stroke="#2563eb" stroke-width="1.5" />
+                <polyline points="${startX+drawW+12},${startY+5} ${startX+drawW+15},${startY} ${startX+drawW+18},${startY+5}" fill="none" stroke="#2563eb" stroke-width="1.5" />
+                <polyline points="${startX+drawW+12},${centroidY-5} ${startX+drawW+15},${centroidY} ${startX+drawW+18},${centroidY-5}" fill="none" stroke="#2563eb" stroke-width="1.5" />
+                <text x="${startX + drawW + 22}" y="${startY + (centroidY-startY)/2}" text-anchor="middle" transform="rotate(90, ${startX + drawW + 22}, ${startY + (centroidY-startY)/2})" font-size="11" font-weight="600" fill="#2563eb">d = ${(h-y_bar).toFixed(1)} cm</text>
+            </svg>
+        `;
+        outputs.svgWrapper.innerHTML = svg;
+    }
+
+    function printReport() {
+        const supportSelect = document.getElementById('input-support');
+        const supportText = supportSelect.options[supportSelect.selectedIndex].text;
+        
+        const b = parseFloat(inputs.b.value);
+        const h = parseFloat(inputs.h.value);
+        const clear_cov = parseFloat(inputs.cov.value);
+        const fc = parseFloat(inputs.fc.value);
+        const fy = parseFloat(inputs.fy.value);
+        const db = parseFloat(inputs.db.value);
+        const n = parseInt(inputs.n.value);
+        const rows = parseInt(inputs.rows.value);
+        const db_comp = inputs.dbc ? parseFloat(inputs.dbc.value) : 12;
+        const nc = inputs.nc ? parseInt(inputs.nc.value) : 0;
+        const fyt = parseFloat(inputs.fyt.value);
+        const dbv = parseFloat(inputs.dbv.value);
+        const s = parseFloat(inputs.s.value);
+        const ns = inputs.ns ? parseInt(inputs.ns.value) : 0;
+        const dbs = inputs.dbs ? parseFloat(inputs.dbs.value) : 12;
+
+        const mu = inputs.mu ? parseFloat(inputs.mu.value) || 0 : 0;
+        const vu = inputs.vu ? parseFloat(inputs.vu.value) || 0 : 0;
+        const tu = inputs.tu ? parseFloat(inputs.tu.value) || 0 : 0;
+
+        const phiMn = parseFloat(outputs.phiMn_out.innerText);
+        const phiVn = parseFloat(outputs.phiVn_out.innerText);
+        const phiTn = parseFloat(outputs.phiTn_out.innerText);
+
+        const dcm = (phiMn > 0) ? (mu / phiMn).toFixed(2) : "0.00";
+        const dcv = (phiVn > 0) ? (vu / phiVn).toFixed(2) : "0.00";
+        const dct = (phiTn > 0) ? (tu / phiTn).toFixed(2) : "0.00";
+
+        const getStatus = (dc) => dc > 1 ? '<span style="color:red; font-weight:bold;">NG (ไม่ผ่าน)</span>' : '<span style="color:green; font-weight:bold;">OK (ผ่าน)</span>';
+
+        const svgContent = document.getElementById('svg-wrapper').innerHTML;
+        const today = new Date();
+        const dateString = today.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
+
+        // Logic check strings for presentation
+        const str_AsReqCheck = rep_As >= rep_AsReq ? '<span style="color:green">หน้าตัดเหล็กเพียงพอ (OK)</span>' : '<span style="color:red">หน้าตัดเหล็กไม่พอ (NG)</span>';
+        const str_MaxShearCheck = rep_IsShearAdequate ? '<span style="color:green">ผ่านเกณฑ์พังทลาย (OK)</span>' : '<span style="color:red">คอนกรีตจะพังทลาย ต้องขยายหน้าตัด (NG)</span>';
+        const str_CrushingCheck = isAdequate ? '<span style="color:green">หน่วยแรงอัดไม่เกินเกณฑ์ (OK)</span>' : '<span style="color:red">หน่วยแรงอัดเกินเกณฑ์ ต้องขยายหน้าตัด (NG)</span>';
+
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(`
+            <!DOCTYPE html>
+            <html lang="th">
+            <head>
+                <meta charset="UTF-8">
+                <title>รายการคำนวณออกแบบคาน คสล. (ACI 318)</title>
+                <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+                <style>
+                    body { font-family: 'Sarabun', sans-serif; color: #0f172a; padding: 40px; line-height: 1.5; font-size: 13px; }
+                    .no-print-btn { background-color: #2563eb; color: white; border: none; padding: 10px 24px; font-size: 14px; font-weight: 600; border-radius: 6px; cursor: pointer; margin-bottom: 25px; }
+                    .report-header { border-bottom: 2px solid #1e3a8a; padding-bottom: 15px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: flex-end; }
+                    .report-title { font-size: 20px; font-weight: 700; color: #1e3a8a; margin: 0; }
+                    .editable-block { border: 1px solid #e2e8f0; background-color: #f8fafc; padding: 15px; border-radius: 8px; margin-bottom: 25px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+                    .editable-item { display: flex; gap: 10px; }
+                    .editable-label { font-weight: 600; color: #334155; min-width: 80px; }
+                    .editable-value { border-bottom: 1px dashed #cbd5e1; flex-grow: 1; outline: none; }
+                    .grid-section { display: grid; grid-template-columns: 1.3fr 1fr; gap: 30px; margin-bottom: 25px; }
+                    .data-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+                    .data-table th, .data-table td { border: 1px solid #cbd5e1; padding: 8px 12px; text-align: left; }
+                    .data-table th { background-color: #f1f5f9; font-weight: 600; }
+                    .section-title { font-size: 15px; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 12px; border-left: 4px solid #3b82f6; padding-left: 8px; }
+                    .svg-container { border: 1px solid #cbd5e1; border-radius: 8px; padding: 15px; background-color: white; display: flex; justify-content: center; }
+                    .signature-area { margin-top: 50px; display: grid; grid-template-columns: 1fr 1fr; gap: 100px; text-align: center; }
+                    .signature-box { border-top: 1px solid #94a3b8; padding-top: 8px; color: #475569; }
+                    
+                    /* CSS สำหรับรายการคำนวณละเอียด */
+                    .calc-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px 16px; margin-bottom: 15px; page-break-inside: avoid; }
+                    .calc-box h4 { margin-top: 0; margin-bottom: 8px; color: #1e3a8a; font-size: 14px; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
+                    .eq-row { font-family: 'Courier New', Courier, monospace; font-size: 13px; margin-bottom: 6px; display: flex; }
+                    .eq-label { width: 180px; color: #475569; flex-shrink: 0; }
+                    .eq-expr { color: #0f172a; flex-grow: 1; }
+                    .eq-result { font-weight: bold; color: #2563eb; margin-left: 5px; }
+
+                    @media print { .no-print { display: none !important; } body { padding: 0; margin: 0; } .editable-block { background-color: transparent; border: none; padding: 0; } }
+                </style>
+            </head>
+            <body>
+                <button class="no-print-btn no-print" onclick="window.print()">🖨️ ยืนยันการสั่งพิมพ์ หรือบันทึกเป็น PDF</button>
+                
+                <div class="report-header">
+                    <div>
+                        <h2 class="report-title">รายการวิเคราะห์ออกแบบคาน คสล. อ้างอิง ACI 318</h2>
+                        <div style="font-size: 12px; color: #64748b; margin-top: 4px;">Ultimate Strength Design (USD) - รายการคำนวณอย่างละเอียด (Detailed Calculations)</div>
+                    </div>
+                    <div style="font-size: 12px; color: #475569;">วันที่: ${dateString}</div>
+                </div>
+
+                <div class="editable-block">
+                    <div class="editable-item"><span class="editable-label">ชื่อโครงการ:</span><div class="editable-value" contenteditable="true">กรุณากรอกชื่อโครงการ...</div></div>
+                    <div class="editable-item"><span class="editable-label">Beam No.:</span><div class="editable-value" contenteditable="true">Beam B1 (ชั้น 1)</div></div>
+                    <div class="editable-item"><span class="editable-label">ผู้ออกแบบ:</span><div class="editable-value" contenteditable="true">วิศวกร...</div></div>
+                    <div class="editable-item"><span class="editable-label">ผู้ตรวจสอบ:</span><div class="editable-value" contenteditable="true">...</div></div>
+                </div>
+
+                <div class="grid-section">
+                    <div>
+                        <h3 class="section-title">ข้อมูลหน้าตัดและวัสดุโครงสร้าง</h3>
+                        <table class="data-table">
+                            <tbody>
+                                <tr><td>ความยาวช่วงคาน (L) / จุดรองรับ</td><td><strong>${rep_L.toFixed(2)}</strong> ม. / ${supportText}</td></tr>
+                                <tr><td>ขนาดคาน (b &times; h)</td><td><strong>${b} &times; ${h}</strong> ซม.</td></tr>
+                                <tr><td>ระยะหุ้มคอนกรีตสุทธิ (Clear Cover)</td><td><strong>${clear_cov}</strong> ซม.</td></tr>
+                                <tr><td>กำลังอัดคอนกรีต (f'<sub>c</sub>)</td><td><strong>${fc}</strong> ksc</td></tr>
+                            </tbody>
+                        </table>
+
+                        <h3 class="section-title">รายละเอียดเหล็กเสริม</h3>
+                        <table class="data-table">
+                            <tbody>
+                                <tr><td style="color: #1e3a8a; font-weight: 600;">เหล็กตามยาว (f<sub>y</sub> = ${fy} ksc)</td><td colspan="2"></td></tr>
+                                <tr><td>- รับแรงดึง</td><td>DB${db} - ${n} เส้น (${rows} ชั้น)</td><td><strong>A<sub>s</sub> = ${rep_As.toFixed(2)}</strong> cm²</td></tr>
+                                ${nc > 0 ? `<tr><td>- รับแรงอัด</td><td>DB${db_comp} - ${nc} เส้น</td><td><strong>A<sub>s}' = ${(nc * Math.PI * Math.pow(db_comp/20, 2)).toFixed(2)}</strong> cm²</td></tr>` : ''}
+                                ${ns > 0 ? `<tr><td>- ด้านข้าง (รับบิด)</td><td>DB${dbs} - ${ns} เส้น</td><td>A<sub>l</sub> = ${(ns * Math.PI * Math.pow(dbs/20, 2)).toFixed(2)} cm²</td></tr>` : ''}
+                                
+                                <tr><td style="color: #1e3a8a; font-weight: 600; padding-top: 10px;">เหล็กปลอก (f<sub>yt</sub> = ${fyt} ksc)</td><td colspan="2"></td></tr>
+                                <tr><td>- รับเฉือนและแรงบิด</td><td>RB/DB${dbv} @ ${s} ซม.</td><td>A<sub>v</sub> = ${(2 * Math.PI * Math.pow(dbv/20, 2)).toFixed(2)} cm², S<sub>req</sub> = ${rep_Sreq.toFixed(1)} cm</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                        <h3 class="section-title">หน้าตัดคาน (Cross Section)</h3>
+                        <div class="svg-container">${svgContent}</div>
+                    </div>
+                </div>
+
+                <h3 class="section-title" style="margin-top: 30px;">รายการคำนวณโดยละเอียด (Detailed Calculation Steps)</h3>
+                
+                <div class="calc-box">
+                    <h4>1. การออกแบบรับโมเมนต์ดัด (Flexural Design)</h4>
+                    <div class="eq-row"><span class="eq-label">Effective Depth (d)</span><span class="eq-expr">= h - Cover - d<sub>stirrup</sub> - ȳ = <strong>${rep_d.toFixed(2)} cm</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Depth of comp. block (a)</span><span class="eq-expr">= (A<sub>s</sub>f<sub>y</sub> ) / (0.85f'<sub>c</sub>b) = <strong>${rep_a.toFixed(2)} cm</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Neutral Axis (c)</span><span class="eq-expr">= a / &beta;<sub>1</sub> = ${rep_a.toFixed(2)} / ${rep_beta1.toFixed(2)} = <strong>${rep_c.toFixed(2)} cm</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Steel Strain (&epsilon;<sub>t</sub>)</span><span class="eq-expr">= 0.003 &times; (d - c) / c = <strong>${rep_epst.toFixed(4)}${rep_epst >= 0.005 ? "&ge; 0.005 เหล็กเสริมคราก" : "<0.005 เหล็กเสริมไม่คราก"}</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Reduction Factor (&phi;<sub>m</sub>)</span><span class="eq-expr">= <strong>${rep_phiM.toFixed(2)}</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Nominal Moment (M<sub>n</sub>)</span><span class="eq-expr">= A<sub>s</sub>*f<sub>y</sub>*(d - a/2)  = <strong>${rep_Mn.toFixed(2)} t-m</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Design Moment (&phi;M<sub>n</sub>)</span><span class="eq-expr">= ${rep_phiM.toFixed(2)} &times; ${rep_Mn.toFixed(2)} = <span class="eq-result">${phiMn.toFixed(2)} t-m</span></span></div>
+                    <div class="eq-row"><span class="eq-label">Req. Steel (A<sub>s,req</sub>)</span><span class="eq-expr">จากสูตร R<sub>n</sub> &rarr; ต้องการ <strong>${rep_AsReq.toFixed(2)} cm²</strong> (จัดใส่: ${rep_As.toFixed(2)} cm²) &rarr; ${str_AsReqCheck}</span></div>
+                </div>
+
+                <div class="calc-box">
+                    <h4>2. การออกแบบรับแรงเฉือน (Shear Design)</h4>
+                    <div class="eq-row"><span class="eq-label">Concrete (V<sub>c</sub>)</span><span class="eq-expr">= 0.53&radic;f'<sub>c</sub> b<sub>w</sub> d = <strong>${rep_Vc.toFixed(2)} t</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Stirrup Steel (V<sub>s</sub>)</span><span class="eq-expr">= A<sub>v</sub> f<sub>yv</sub> d / s = <strong>${rep_Vs.toFixed(2)} t</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Nominal Shear (V<sub>n</sub>)</span><span class="eq-expr">= V<sub>c</sub> + V<sub>s</sub> = <strong>${rep_Vn.toFixed(2)} t</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Design Shear (&phi;V<sub>n</sub>)</span><span class="eq-expr">= 0.85 &times; ${rep_Vn.toFixed(2)} = <span class="eq-result">${phiVn.toFixed(2)} t</span></span></div>
+                    <div class="eq-row"><span class="eq-label">Max Shear Limit</span><span class="eq-expr">V<sub>s,req</sub> &le; 2.12&radic;f'<sub>c</sub> b<sub>w</sub> d &rarr; ${(rep_VsReq/1000).toFixed(2)} &le; ${(rep_Limit2Vs/1000).toFixed(2)} t &rarr; ${str_MaxShearCheck}</span></div>
+                </div>
+
+                <div class="calc-box">
+                    <h4>3. การออกแบบรับแรงบิด (Torsional Design)</h4>
+                    <div class="eq-row"><span class="eq-label">Area & Perimeter</span><span class="eq-expr">A<sub>oh</sub> = ${rep_Aoh.toFixed(2)} cm², A<sub>o</sub> = ${rep_Ao.toFixed(2)} cm², p<sub>h</sub> = ${rep_ph.toFixed(2)} cm</span></div>
+                    <div class="eq-row"><span class="eq-label">Threshold (T<sub>th</sub>)</span><span class="eq-expr">= 0.27&radic;f'<sub>c</sub> (A<sub>cp</sub>²/p<sub>cp</sub>) = <strong>${rep_Tth.toFixed(2)} t-m</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Stirrup (T<sub>ns</sub>)</span><span class="eq-expr">= 2 A<sub>o</sub> A<sub>t</sub> f<sub>yt</sub> / s = <strong>${rep_Tns.toFixed(2)} t-m</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Long. Steel (T<sub>nl</sub>)</span><span class="eq-expr">= 2 A<sub>o</sub> A<sub>l</sub> f<sub>y</sub> / p<sub>h</sub> = <strong>${rep_Tnl.toFixed(2)} t-m</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Nominal Torsion (T<sub>n</sub>)</span><span class="eq-expr">= min(T<sub>ns</sub>, T<sub>nl</sub>) = <strong>${rep_Tn.toFixed(2)} t-m</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Design Torsion (&phi;T<sub>n</sub>)</span><span class="eq-expr">= 0.85 &times; ${rep_Tn.toFixed(2)} = <span class="eq-result">${phiTn.toFixed(2)} t-m</span></span></div>
+                </div>
+
+                <div class="calc-box">
+                    <h4>4. ความเพียงพอของหน้าตัดต่อการอัดแตก (Cross-Sectional Adequacy Check)</h4>
+                    <div class="eq-row"><span class="eq-label">Shear Stress (v<sub>u</sub>)</span><span class="eq-expr">= V<sub>u</sub> / (b<sub>w</sub> d) = <strong>${rep_vu_stress.toFixed(2)} ksc</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Torsion Stress (t<sub>u</sub>)</span><span class="eq-expr">= T<sub>u</sub> p<sub>h</sub> / (1.7 A<sub>oh</sub>²) = <strong>${rep_tu_stress.toFixed(2)} ksc</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Combined Stress</span><span class="eq-expr">= &radic;(v<sub>u</sub>² + t<sub>u</sub>²) = <strong>${adequacyStress.toFixed(2)} ksc</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Allowable Limit</span><span class="eq-expr">= &phi;(v<sub>c</sub> + 2.12&radic;f'<sub>c</sub>) = <strong>${adequacyLimit.toFixed(2)} ksc</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Conclusion</span><span class="eq-expr">${adequacyStress.toFixed(2)} &le; ${adequacyLimit.toFixed(2)} &rarr; ${str_CrushingCheck}</span></div>
+                </div>
+
+                <div class="calc-box">
+                    <h4>5. ข้อกำหนดรายละเอียดการเสริมเหล็ก (Reinforcement Detailing Limits)</h4>
+                    <div class="eq-row"><span class="eq-label">Min Flexural Steel</span><span class="eq-expr">A<sub>s,min</sub> = max(0.8&radic;f'<sub>c</sub>/f<sub>y</sub>, 14/f<sub>y</sub>) b<sub>w</sub> d = <strong>${rep_AsMin.toFixed(2)} cm²</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Min Stirrup Area</span><span class="eq-expr">จาก A<sub>v,min</sub> + 2A<sub>t,min</sub> &rarr; ควบคุมระยะ S<sub>req</sub> = <strong>${rep_Sreq.toFixed(1)} cm</strong></span></div>
+                    <div class="eq-row"><span class="eq-label">Max Stirrup Spacing</span><span class="eq-expr">S<sub>max</sub> = ${rep_SmaxFormula.replace(/<[^>]*>?/gm, '')}</span></div>
+                    <div class="eq-row"><span class="eq-label">Min Beam Depth</span><span class="eq-expr">h<sub>min</sub> = (L/${rep_Support}) &times; (0.4 + f<sub>y</sub>/700) = <strong>${rep_Hmin.toFixed(1)} cm</strong></span></div>
+                </div>
+
+                <div style="page-break-before: auto;">
+                    <h3 class="section-title">สรุปการตรวจสอบกำลังรับน้ำหนักประลัย (Design vs Demand Ratio)</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>ประเภทแรงที่กระทำ</th><th>แรงประลัย (M<sub>u</sub>, V<sub>u</sub>, T<sub>u</sub>)</th><th>กำลังออกแบบ (&phi;S<sub>n</sub>)</th><th>D/C Ratio</th><th>สถานะ</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>โมเมนต์ดัด (&phi; = ${rep_phiM.toFixed(2)})</td>
+                                <td>${mu.toFixed(2)} t-m</td>
+                                <td><strong>${phiMn.toFixed(2)}</strong> t-m</td>
+                                <td>${dcm}</td>
+                                <td>${getStatus(dcm)}</td>
+                            </tr>
+                            <tr>
+                                <td>แรงเฉือน (&phi; = 0.85)</td>
+                                <td>${vu.toFixed(2)} t</td>
+                                <td><strong>${phiVn.toFixed(2)}</strong> t</td>
+                                <td>${dcv}</td>
+                                <td>${getStatus(dcv)}</td>
+                            </tr>
+                            <tr>
+                                <td>แรงบิด (&phi; = 0.85)</td>
+                                <td>${tu.toFixed(2)} t-m</td>
+                                <td><strong>${phiTn.toFixed(2)}</strong> t-m</td>
+                                <td>${dct}</td>
+                                <td>${getStatus(dct)}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="signature-area">
+                    <div class="signature-box"><br/><br/>(............................................................)<br/>วิศวกรผู้ออกแบบ</div>
+                    <div class="signature-box"><br/><br/>(............................................................)<br/>วิศวกรผู้ตรวจสอบ</div>
+                </div>
+            </body>
+            </html>
+        `);
+        printWindow.document.close();
+    }
+
+    Object.values(inputs).forEach(input => {
+        if (input) {
+            input.addEventListener('input', calculate);
+            input.addEventListener('change', calculate);
+        }
+    });
+
+    calculate();
+</script>
+
+</body>
+</html>
